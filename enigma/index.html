@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="it">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Enigma I · Laboratorio di cifratura</title>
+<meta name="description" content="Simulatore storico Enigma I con tre rotori. Provalo direttamente nel browser.">
+<style>
+:root{color-scheme:dark;font:16px/1.5 system-ui,sans-serif;background:#090e13;color:#edece2;--muted:#a9b5b7;--gold:#ffda8b}
+*{box-sizing:border-box}main{max-width:62rem;margin:auto;padding:2rem clamp(1rem,5vw,3rem) 4rem}a{color:var(--gold)}h1{font-size:clamp(3rem,9vw,5.4rem);line-height:1;margin:.7rem 0;font-family:Georgia,serif}h2{font-size:1.04rem;margin:.5rem 0}
+.lead,p{color:var(--muted)}.plate{color:var(--gold);letter-spacing:.13em;text-transform:uppercase;font:bold .75rem ui-monospace,monospace}.panel{margin-top:1.5rem;background:#111b20;border:1px solid #374348;border-radius:1rem;padding:1.1rem}
+fieldset{border:0;padding:0;margin:0}legend,label{font-weight:650}.controls,.actions,.wheels{display:flex;flex-wrap:wrap;gap:.75rem;align-items:end}.controls label{display:grid;gap:.25rem}.controls input{width:7.5rem;text-transform:uppercase}.wheels{margin:1rem 0}.wheel{background:#24221c;border:1px solid #6f5c39;border-radius:.5rem;min-width:4rem;padding:.45rem;text-align:center}.wheel small,.wheel strong{display:block;color:var(--gold);font-family:ui-monospace,monospace}.wheel strong{font-size:1.65rem}
+.io{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1rem}.io label{display:block;margin-bottom:.3rem}textarea,input,button{font:inherit;border:1px solid #6b7779;border-radius:.5rem;padding:.6rem;background:#0b141a;color:inherit}textarea{width:100%;min-height:8rem;resize:vertical;font-family:ui-monospace,monospace}button{cursor:pointer;min-height:44px}.primary{background:var(--gold);color:#161209;font-weight:700;border-color:var(--gold)}:focus-visible{outline:3px solid #82e5d7;outline-offset:3px}.message{min-height:1.5em;color:#ffcc97;margin:.5rem 0 0}.fine{font-size:.875rem}@media(max-width:620px){.io{grid-template-columns:1fr}}
+</style>
+<main>
+<a href="/">← Portfolio di Dario Finocchiaro</a>
+<p class="plate">Laboratorio · Crittografia storica</p>
+<h1>Enigma I</h1>
+<p class="lead">Tre rotori, un riflettore e lettere che cambiano a ogni pressione.</p>
+<section class="panel" aria-label="Simulatore Enigma">
+<form id="machine">
+<fieldset><legend>Configurazione</legend>
+<div class="controls">
+<label>Posizione iniziale <input id="start" value="AAA" maxlength="3" pattern="[A-Za-z]{3}" required spellcheck="false" aria-describedby="hint"></label>
+<label>Anelli <input id="rings" value="AAA" maxlength="3" pattern="[A-Za-z]{3}" required spellcheck="false" aria-describedby="hint"></label>
+</div>
+<p id="hint" class="fine">Tre lettere A–Z. Rotori I–II–III da sinistra a destra, riflettore B, nessuno spinotto.</p>
+</fieldset>
+<div class="wheels" aria-label="Posizione dei rotori dopo l’elaborazione">
+<span class="wheel"><small>I</small><strong id="w0">A</strong></span>
+<span class="wheel"><small>II</small><strong id="w1">A</strong></span>
+<span class="wheel"><small>III</small><strong id="w2">A</strong></span>
+</div>
+<div class="io"><div><label for="entry">Testo in ingresso</label><textarea id="entry" spellcheck="false" maxlength="100000" placeholder="Es. AAAAA"></textarea></div>
+<div><label for="result">Risultato</label><textarea id="result" spellcheck="false" readonly></textarea></div></div>
+<div class="actions">
+<button type="submit" class="primary">Elabora testo</button>
+<button type="button" id="sample">Prova AAAAA</button>
+<button type="button" id="again">Rimetti il risultato in ingresso</button>
+</div>
+<p id="status" class="message" aria-live="polite"></p>
+</form>
+</section>
+<p>Per decifrare, inserisca il risultato, mantenga le stesse impostazioni e prema di nuovo <strong>Elabora testo</strong>. Ogni elaborazione riparte dalla posizione iniziale impostata.</p>
+<p class="fine">Maiuscole A–Z; spazi, accenti e punteggiatura non muovono i rotori. Il testo resta nel browser. È una demo storica, non uno strumento per proteggere dati riservati.</p>
+<p class="fine"><a href="https://github.com/finodario/finodario.github.io/tree/main/enigma">Codice e test su GitHub</a> · <a href="https://www.cryptomuseum.com/crypto/enigma/working.htm">Come funziona Enigma</a></p>
+</main>
+<script>
+const AZ = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
+const forward = ["EKMFLGDQVZNTOWYHXUSPAIBRCJ","AJDKSIRUXBLHWTMCQGZNPYFVOE","BDFHJLCPRTXVZNYEIWGAKMUSQO"].map(w=>[...w].map(c=>AZ.indexOf(c)));
+const reverse = forward.map(w=>[...AZ].map((_, i)=>w.indexOf(i)));
+const reflector = [..."YRUHQSLDPXNGOKMIEBFZCWVJAT"].map(c=>AZ.indexOf(c));
+const mod = n => (n % 26 + 26) % 26;
+function setup(s) {
+  s = s.trim().toUpperCase();
+  if (!/^[A-Z]{3}$/.test(s)) throw Error("Inserisca tre lettere A–Z, per esempio AAA.");
+  return [...s].map(c=>AZ.indexOf(c));
+}
+class Enigma {
+  constructor(start="AAA", rings="AAA") { this.pos=setup(start); this.rings=setup(rings); }
+  get windows() { return this.pos.map(n=>AZ[n]).join(""); }
+  step() {
+    const [l,m,r]=this.pos;
+    const middle=m===4, right=r===21;
+    this.pos=[mod(l+Number(middle)),mod(m+Number(middle||right)),mod(r+1)];
+  }
+  process(text) {
+    const out=[];
+    for (const c of text) {
+      if (!/^[A-Za-z]$/.test(c)) { out.push(c); continue; }
+      this.step();
+      let x=AZ.indexOf(c.toUpperCase());
+      const off=this.pos.map((v,i)=>v-this.rings[i]);
+      for (const i of [2,1,0]) x=mod(forward[i][mod(x+off[i])]-off[i]);
+      x=reflector[x];
+      for (const i of [0,1,2]) x=mod(reverse[i][mod(x+off[i])]-off[i]);
+      out.push(AZ[x]);
+    }
+    return out.join("");
+  }
+}
+const el = id=>document.getElementById(id);
+function run() {
+  try {
+    const m=new Enigma(el("start").value,el("rings").value);
+    el("result").value=m.process(el("entry").value);
+    [...m.windows].forEach((v,i)=>{el("w"+i).textContent=v});
+    el("status").textContent=el("entry").value?"Elaborazione completata.":"Inserisca il testo da elaborare.";
+  } catch(e) { el("status").textContent=e.message; }
+}
+el("machine").addEventListener("submit",e=>{e.preventDefault();run()});
+el("sample").addEventListener("click",()=>{el("start").value=el("rings").value="AAA";el("entry").value="AAAAA";run()});
+el("again").addEventListener("click",()=>{
+  if (!el("result").value) {el("status").textContent="Elabori prima un testo.";return;}
+  el("entry").value=el("result").value;el("result").value="";el("entry").focus();
+  el("status").textContent="Risultato copiato in ingresso. Prema Elabora testo.";
+});
+</script>
+</html>
