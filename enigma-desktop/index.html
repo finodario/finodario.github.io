@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Enigma Desktop · Dario Finocchiaro</title>
-<meta name="description" content="Simulatore storico Enigma I per Windows, in Python e Tkinter. Prova la cifratura offline su testi e file di esempio.">
+<meta name="description" content="Simulatore storico Enigma I per Windows, in Python e Tkinter. Prova la cifratura offline su testi e file di esempio e salva posizioni e anelli in preset locali.">
 <link rel="canonical" href="https://dariofinocchiaro.it/enigma-desktop/">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <style>
@@ -19,10 +19,11 @@
 <p class="plate">Laboratorio · Crittografia storica</p>
 <h1>Enigma Desktop</h1>
 <p class="intro">Una macchina Enigma I per Windows, scritta in Python e Tkinter. Cifra e decifra testi e piccoli file senza connessione.</p>
-<div class="actions"><a class="download" href="./enigma-desktop.zip" download>Scarica per Windows (.zip)</a><a href="https://github.com/finodario/finodario.github.io/tree/main/enigma-desktop">Codice sorgente su GitHub</a></div>
+<div class="actions"><a class="download" href="./enigma-desktop.zip?v=preset-1" download>Scarica per Windows (.zip)</a><a href="https://github.com/finodario/finodario.github.io/tree/main/enigma-desktop">Codice sorgente su GitHub</a></div>
 <p class="warning"><strong>Solo per esperimenti.</strong> Enigma non protegge dati riservati.</p>
 </header>
-<section aria-labelledby="screenshots"><h2 id="screenshots">L’app su Windows</h2>
+<section aria-labelledby="presets"><h2 id="presets">Preset dei rotori</h2><p>Imposta le posizioni iniziali e gli anelli, poi premi <strong>Salva preset</strong> e dai un nome alla configurazione. Per riusarla, selezionala dall’elenco e premi <strong>Carica preset</strong>. I preset restano sul PC anche dopo aver chiuso l’app; non contengono testi o file.</p></section>
+<section aria-labelledby="screenshots"><h2 id="screenshots">L’app su Windows (versione iniziale)</h2>
 <div class="shots">
 <figure><a href="./screenshots/testo.png"><img src="./screenshots/testo.png" width="736" height="679" alt="Scheda Testo dell’app: AAAAA in ingresso e BDZGO in uscita."></a><figcaption><strong>Testo.</strong> La prova AAAAA restituisce BDZGO.</figcaption></figure>
 <figure><a href="./screenshots/file.png"><img src="./screenshots/file.png" width="736" height="679" alt="Scheda File dell’app con i pulsanti Cifra un file e Decifra un file."></a><figcaption><strong>File.</strong> L’app elabora campioni fino a 1 MiB e conserva l’originale.</figcaption></figure>

@@ -2,10 +2,13 @@
 """Enigma Desktop: dimostrazione storica. Non adatto a dati riservati."""
 import hashlib
 import hmac
+import json
+import os
+import tempfile
 from pathlib import Path
 import sys
 import tkinter as tk
-from tkinter import ttk, filedialog, messagebox
+from tkinter import ttk, filedialog, messagebox, simpledialog
 
 ABC = "ABCDEFGHIJKLMNOPQRSTUVWXYZ"
 WIRING = ("EKMFLGDQVZNTOWYHXUSPAIBRCJ", "AJDKSIRUXBLHWTMCQGZNPYFVOE", "BDFHJLCPRTXVZNYEIWGAKMUSQO")
@@ -100,7 +103,41 @@ def convert_file(source, destination, decrypt, pos, rings):
     with open(destination,"xb") as stream:
         stream.write(transformed)
 
-def app(root):
+def preset_path():
+    root = os.environ.get("LOCALAPPDATA") or Path.home() / ".config"
+    return Path(root) / "EnigmaDesktop" / "presets.json"
+
+def preset_value(position, rings):
+    return ["".join(ABC[i] for i in settings(value)) for value in (position, rings)]
+
+def read_presets(path):
+    try:
+        raw = json.loads(path.read_text(encoding="utf-8"))
+    except FileNotFoundError:
+        return {}
+    if not isinstance(raw, dict):
+        raise ValueError("Il file dei preset non è valido.")
+    result = {}
+    for name, pair in raw.items():
+        if not name.strip() or len(name) > 48 or not isinstance(pair, list) or len(pair) != 2 or not all(isinstance(s, str) for s in pair):
+            raise ValueError("Il file dei preset non è valido.")
+        result[name] = preset_value(*pair)
+    return result
+
+def write_presets(path, presets):
+    path.parent.mkdir(parents=True, exist_ok=True)
+    temporary = None
+    try:
+        with tempfile.NamedTemporaryFile(mode="w", encoding="utf-8", dir=path.parent, delete=False) as stream:
+            temporary = Path(stream.name)
+            json.dump(presets, stream, ensure_ascii=False, indent=2)
+            stream.write("\n")
+        temporary.replace(path)
+    finally:
+        if temporary is not None:
+            temporary.unlink(missing_ok=True)
+
+def app(root, presets_file=None):
     root.title("Enigma Desktop | Laboratorio storico")
     root.geometry("720x640")
     root.minsize(580,550)
@@ -116,6 +153,59 @@ def app(root):
     ttk.Entry(cfg,textvariable=pos,width=7).pack(side="left",padx=(0,20))
     ttk.Label(cfg,text="Anelli").pack(side="left",padx=(0,5))
     ttk.Entry(cfg,textvariable=ring,width=7).pack(side="left")
+    path = presets_file if presets_file is not None else preset_path()
+    preset_bar = ttk.Frame(frame)
+    preset_bar.pack(fill="x", pady=(0,12))
+    ttk.Label(preset_bar,text="Preset").pack(side="left",padx=(0,5))
+    selection = ttk.Combobox(preset_bar,width=18,state="readonly")
+    selection.pack(side="left",padx=(0,8))
+
+    def refresh_presets():
+        try:
+            selection.configure(values=sorted(read_presets(path),key=str.casefold))
+        except (ValueError,OSError) as exc:
+            status.set("Preset non disponibili: " + str(exc))
+
+    def save_preset():
+        try:
+            pair = preset_value(pos.get(),ring.get())
+            name = simpledialog.askstring("Salva preset","Nome del preset (max 48 caratteri):",parent=root)
+            if name is None:
+                return
+            name = name.strip()
+            if not name or len(name) > 48:
+                raise ValueError("Scelga un nome da 1 a 48 caratteri.")
+            presets = read_presets(path)
+            if name in presets and not messagebox.askyesno("Aggiorna preset",f"Sostituire il preset «{name}»?",parent=root):
+                return
+            presets[name] = pair
+            write_presets(path,presets)
+            refresh_presets()
+            selection.set(name)
+            status.set(f"Preset salvato: {name} ({pair[0]} / {pair[1]}).")
+        except (ValueError,OSError) as exc:
+            messagebox.showerror("Salva preset",str(exc),parent=root)
+
+    def load_preset():
+        name = selection.get()
+        try:
+            presets = read_presets(path)
+            if name not in presets:
+                status.set("Selezioni un preset. Se la lista è vuota, ne salvi uno.")
+                refresh_presets()
+                return
+            position, rings = presets[name]
+            pos.set(position)
+            ring.set(rings)
+            status.set(f"Preset caricato: {name} ({position} / {rings}).")
+        except (ValueError,OSError) as exc:
+            messagebox.showerror("Carica preset",str(exc),parent=root)
+
+    selection.configure(postcommand=refresh_presets)
+    save_btn = ttk.Button(preset_bar,text="Salva preset…",command=save_preset)
+    save_btn.pack(side="left",padx=(0,6))
+    load_btn = ttk.Button(preset_bar,text="Carica preset",command=load_preset)
+    load_btn.pack(side="left")
     note = ttk.Notebook(frame)
     note.pack(fill="both",expand=True)
     texts, files = ttk.Frame(note,padding=12),ttk.Frame(note,padding=12)
@@ -128,6 +218,7 @@ def app(root):
     bar.pack(fill="x",pady=(0,8))
     status = tk.StringVar(value="Pronto. Tutta l’elaborazione resta sul PC.")
     ttk.Label(frame,textvariable=status,wraplength=550).pack(anchor="w",pady=(10,0))
+    refresh_presets()
     ttk.Label(texts,text="Risultato").pack(anchor="w")
     out = tk.Text(texts,height=5,wrap="word",state="disabled")
     out.pack(fill="both",expand=True,pady=(4,0))
@@ -202,7 +293,7 @@ def app(root):
             messagebox.showerror("Enigma Desktop",str(exc),parent=root)
     ttk.Button(files,text="Cifra un file…",command=lambda:file_run(False)).pack(anchor="w",pady=(0,8))
     ttk.Button(files,text="Decifra un file…",command=lambda:file_run(True)).pack(anchor="w")
-    return sample_btn,out
+    return sample_btn,out,(pos,ring,selection,save_btn,load_btn)
 
 def self_test():
     from tempfile import TemporaryDirectory
@@ -229,15 +320,46 @@ def self_test():
             pass
         else:
             raise AssertionError("Wrong positions accepted")
-    root = tk.Tk()
-    root.withdraw()
-    try:
-        btn,out = app(root)
-        btn.invoke()
-        assert out.get("1.0","end-1c") == "BDZGO"
-    finally:
-        root.destroy()
-    print("PASS historical vector, double stepping, binary round trip, wrong key, no overwrite, Tk sample button")
+    from unittest.mock import patch
+    with TemporaryDirectory() as tmp:
+        path = Path(tmp)/"presets.json"
+        root = tk.Tk()
+        root.withdraw()
+        try:
+            btn,out,(pos,ring,selection,save,load) = app(root,path)
+            btn.invoke()
+            assert out.get("1.0","end-1c") == "BDZGO"
+            pos.set(" qwe ")
+            ring.set("klm")
+            with patch.object(simpledialog,"askstring",return_value="Dimostrazione"):
+                save.invoke()
+                pos.set("XXX")
+                with patch.object(messagebox,"askyesno",return_value=False):
+                    save.invoke()
+            assert read_presets(path) == {"Dimostrazione":["QWE","KLM"]}
+        finally:
+            root.destroy()
+        root = tk.Tk()
+        root.withdraw()
+        try:
+            _,_,(pos,ring,selection,_,load) = app(root,path)
+            assert "Dimostrazione" in selection.cget("values")
+            selection.set("Dimostrazione")
+            load.invoke()
+            assert (pos.get(),ring.get()) == ("QWE","KLM")
+            path.write_text("{",encoding="utf-8")
+            with patch.object(messagebox,"showerror") as warning:
+                load.invoke()
+                warning.assert_called_once()
+            assert (pos.get(),ring.get()) == ("QWE","KLM")
+            with patch.object(simpledialog,"askstring",return_value="Altro"), patch.object(messagebox,"showerror") as warning:
+                save = app(root,path)[2][3]
+                save.invoke()
+                warning.assert_called_once()
+            assert path.read_text(encoding="utf-8") == "{"
+        finally:
+            root.destroy()
+    print("PASS historical vector, double stepping, binary round trip, wrong key, no overwrite, Tk buttons, presets across restart, cancellation and damaged JSON")
 
 if __name__ == "__main__":
     if "--test" in sys.argv:
