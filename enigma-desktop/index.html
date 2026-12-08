@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Enigma Desktop · Dario Finocchiaro</title>
+<meta name="description" content="Simulatore storico Enigma I per Windows, in Python e Tkinter. Prova la cifratura offline su testi e file di esempio.">
+<link rel="canonical" href="https://dariofinocchiaro.it/enigma-desktop/">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<style>
+:root{color-scheme:dark;font:16px/1.6 system-ui,sans-serif;background:#090e13;color:#edece2;--muted:#b7c3c4;--gold:#ffda8b;--border:#34434a}
+*{box-sizing:border-box}main{width:min(100% - 2rem,64rem);margin:auto;padding:2rem 0 4rem}a{color:var(--gold);text-underline-offset:.2em}a:focus-visible{outline:2px solid #fff;outline-offset:4px}nav,.actions{display:flex;flex-wrap:wrap;gap:.8rem 1.15rem;align-items:center}header{margin:2.6rem 0 2rem}h1{font:700 clamp(2.7rem,8vw,5.25rem)/1 Georgia,serif;margin:.45rem 0 .85rem}h2{font-size:1.35rem;margin:0 0 .65rem}p,li,figcaption{color:var(--muted)}.plate{color:var(--gold);font:700 .77rem ui-monospace,monospace;text-transform:uppercase;letter-spacing:.13em}.intro{max-width:45ch;font-size:1.16rem}.actions{margin:1.5rem 0}.download{display:inline-block;background:var(--gold);color:#242014;text-decoration:none;padding:.62rem .95rem;border-radius:.42rem;font-weight:720}.warning{border-left:3px solid var(--gold);padding:.65rem .9rem;background:#1a1b19;max-width:50rem}.shots{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1.1rem;margin-bottom:2rem}figure{margin:0;background:#111b20;border:1px solid var(--border);border-radius:.7rem;overflow:hidden}figure a{display:block}figure img{display:block;width:100%;height:auto}figcaption{padding:.75rem .85rem}code{color:var(--gold)}li{padding-bottom:.35rem}footer{margin-top:2rem;border-top:1px solid var(--border);padding-top:1rem}
+@media(max-width:680px){.shots{grid-template-columns:1fr}}
+</style>
+</head>
+<body><main>
+<nav aria-label="Navigazione"><a href="/">← Portfolio di Dario Finocchiaro</a><a href="/enigma/">Simulatore web animato</a></nav>
+<header>
+<p class="plate">Laboratorio · Crittografia storica</p>
+<h1>Enigma Desktop</h1>
+<p class="intro">Una macchina Enigma I per Windows, scritta in Python e Tkinter. Cifra e decifra testi e piccoli file senza connessione.</p>
+<div class="actions"><a class="download" href="./enigma-desktop.zip" download>Scarica per Windows (.zip)</a><a href="https://github.com/finodario/finodario.github.io/tree/main/enigma-desktop">Codice sorgente su GitHub</a></div>
+<p class="warning"><strong>Solo per esperimenti.</strong> Enigma non protegge dati riservati.</p>
+</header>
+<section aria-labelledby="screenshots"><h2 id="screenshots">L’app su Windows</h2>
+<div class="shots">
+<figure><a href="./screenshots/testo.png"><img src="./screenshots/testo.png" width="736" height="679" alt="Scheda Testo dell’app: AAAAA in ingresso e BDZGO in uscita."></a><figcaption><strong>Testo.</strong> La prova AAAAA restituisce BDZGO.</figcaption></figure>
+<figure><a href="./screenshots/file.png"><img src="./screenshots/file.png" width="736" height="679" alt="Scheda File dell’app con i pulsanti Cifra un file e Decifra un file."></a><figcaption><strong>File.</strong> L’app elabora campioni fino a 1 MiB e conserva l’originale.</figcaption></figure>
+</div></section>
+<section aria-labelledby="start"><h2 id="start">Come iniziare</h2>
+<ol><li>Estrai lo ZIP. Serve Python 3 con Tkinter.</li><li>Apri <code>enigma_desktop.pyw</code> o esegui <code>py -3 enigma_desktop.pyw</code> dal Terminale.</li><li>Prova un testo o un file di esempio. Per decifrare, riusa le stesse posizioni e gli stessi anelli.</li></ol></section>
+<footer><a href="/enigma/">Prova i rotori animati nel browser</a></footer>
+</main></body></html>
